@@ -1,8 +1,3 @@
-"""
-Modul: main.py
-Peran: Anggota 1 - Project Lead & Integrator
-"""
-
 import numpy as np
 
 from input_handler import input_spl_dinamis
