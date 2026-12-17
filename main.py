@@ -60,7 +60,6 @@ def proses_penyelesaian(n, A, b, x0, tol, max_iter):
 
     judul_bagian("Analisis matriks")
     try:
-        # Sesuaikan ambang pivot untuk sistem berskala kecil.
         skala = max(abs(a) for row in A for a in row)
         ambang = min(1e-9, np.finfo(float).eps * skala)
         A_siap, b_siap, status_pivoting, is_dominant = pivot_otomatis(A, b, tol=ambang)
@@ -69,7 +68,6 @@ def proses_penyelesaian(n, A, b, x0, tol, max_iter):
         return
 
     if not is_dominant:
-        # Skala setiap kolom agar besarnya b tidak mendominasi uji rank.
         gabung = np.column_stack((A, b)).astype(float)
         skala_kolom = np.max(np.abs(gabung), axis=0)
         gabung /= np.where(skala_kolom > 0, skala_kolom, 1)
