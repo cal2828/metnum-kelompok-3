@@ -1,11 +1,5 @@
-"""
-Modul: input_handler.py
-Peran: Anggota 2 - Developer Input & Validasi
-"""
-
-
+#bulat positif
 def _input_int_positif(prompt, minimal=1, default=None):
-    """Membaca bilangan bulat positif dengan batas minimal dan nilai default opsional."""
     while True:
         raw = input(prompt).strip()
         if raw == "" and default is not None:
@@ -13,15 +7,15 @@ def _input_int_positif(prompt, minimal=1, default=None):
         try:
             nilai = int(raw)
             if nilai < minimal:
-                print(f"  [!] Input harus bilangan bulat >= {minimal}. Silakan coba lagi.")
+                print(f" Input harus bilangan bulat >= {minimal}. Silakan coba lagi.")
                 continue
             return nilai
         except ValueError:
-            print("  [!] Input tidak valid! Masukkan bilangan bulat (angka tanpa huruf/simbol).")
+            print(" Input tidak valid! Masukkan bilangan bulat (angka tanpa huruf/simbol).")
 
 
+#bilangan desimal
 def _input_float(prompt, default=None, harus_positif=False):
-    """Membaca bilangan riil (float) dengan validasi error dan nilai default opsional."""
     while True:
         raw = input(prompt).strip().replace(",", ".")
         if raw == "" and default is not None:
@@ -29,19 +23,15 @@ def _input_float(prompt, default=None, harus_positif=False):
         try:
             nilai = float(raw)
             if harus_positif and nilai <= 0:
-                print("  [!] Nilai harus lebih besar dari 0. Silakan coba lagi.")
+                print(" Nilai harus lebih besar dari 0. Silakan coba lagi.")
                 continue
             return nilai
         except ValueError:
-            print("  [!] Input tidak valid! Masukkan angka yang benar (contoh: 10, -2.5, 0.0001).")
+            print(" Input tidak valid! Masukkan angka yang benar (contoh: 10, -2.5, 0.0001).")
 
 
+#SPL
 def input_spl_dinamis():
-    """
-    Meminta pengguna memasukkan dimensi n, matriks koefisien A (n x n),
-    vektor konstanta b (n x 1) yang non-homogen, tebakan awal x0,
-    toleransi galat (tol), dan batas maksimum iterasi (max_iter).
-    """
     print("\n" + "=" * 65)
     print("INPUT SISTEM PERSAMAAN LINEAR (SPL) NON-HOMOGEN DINAMIS")
     print("=" * 65)
@@ -62,10 +52,10 @@ def input_spl_dinamis():
             A.append(baris)
             b.append(konstanta)
 
-        # Validasi syarat soal: SPL harus non-homogen (vektor b tidak boleh semua nol)
+
         if all(abs(val) == 0.0 for val in b):
-            print("\n  [!] PERINGATAN: Semua nilai konstanta b = 0 (SPL Homogen).")
-            print("  [!] Sesuai ketentuan soal, masukkan SPL NON-HOMOGEN (minimal satu b_i != 0).")
+            print("\n  PERINGATAN: Semua nilai konstanta b = 0 (SPL Homogen).")
+            print("  Sesuai ketentuan soal, masukkan SPL NON-HOMOGEN (minimal satu b_i != 0).")
             continue
         break
 
