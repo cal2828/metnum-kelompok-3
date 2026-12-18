@@ -1,3 +1,6 @@
+from math import isfinite
+
+
 #bulat positif
 def _input_int_positif(prompt, minimal=1, default=None):
     while True:
@@ -22,6 +25,9 @@ def _input_float(prompt, default=None, harus_positif=False):
             return default
         try:
             nilai = float(raw)
+            if not isfinite(nilai):
+                print(" Masukkan angka berhingga.")
+                continue
             if harus_positif and nilai <= 0:
                 print(" Nilai harus lebih besar dari 0. Silakan coba lagi.")
                 continue
@@ -62,7 +68,11 @@ def input_spl_dinamis():
     print("\n--- Parameter Metode Iterasi ---")
     print("Catatan: Tekan [Enter] langsung jika ingin menggunakan nilai default.")
 
-    use_default_x0 = input("Gunakan tebakan awal x^(0) = [0, 0, ..., 0]? (Y/n) [default: Y]: ").strip().lower()
+    while True:
+        use_default_x0 = input("Gunakan tebakan awal x^(0) = [0, 0, ..., 0]? (Y/n) [default: Y]: ").strip().lower()
+        if use_default_x0 in ("", "y", "ya", "n", "tidak"):
+            break
+        print(" Pilih Y atau n.")
     if use_default_x0 in ("", "y", "ya"):
         x0 = [0.0 for _ in range(n)]
     else:

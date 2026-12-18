@@ -1,14 +1,12 @@
-"""
-Modul: main.py
-Peran: Anggota 1 - Project Lead & Integrator
-"""
+import numpy as np
 
 from input_handler import input_spl_dinamis
-from matrix_utils import praproses_matriks
+from matrix_utils import pivot_otomatis, STATUS_PIVOT_BERHASIL, STATUS_GAGAL_SINGULAR
 from jacobi import selesaikan_jacobi
-from gauss_seidel import selesaikan_gauss_seidel
+from gauss_seidel import gauss_seidel
 from output_formatter import (
-    tampilkan_spl,
+    judul_bagian, tampilkan_menu, tampilkan_preset, tampilkan_metode,
+    tampilkan_spl, tampilkan_singular,
     tampilkan_hasil_metode,
     tampilkan_perbandingan,
 )
@@ -16,11 +14,7 @@ from output_formatter import (
 
 def pilih_preset_demo():
     """Menyediakan contoh soal siap pakai untuk pengujian cepat atau demonstrasi kelas."""
-    print("\n--- PILIH CONTOH SOAL UJI (PRESET DEMO) ---")
-    print("  [1] SPL 3x3 Dominan Diagonal (Solusi eksak: x1=1, x2=2, x3=-1)")
-    print("  [2] SPL 4x4 Dinamis (Solusi eksak: x1=1, x2=2, x3=-1, x4=1)")
-    print("  [3] SPL 3x3 dengan Elemen Diagonal Nol (Uji Auto-Pivoting, solusi: x1=1, x2=2, x3=3)")
-    print("  [4] SPL 2x2 Non-Dominan Diagonal (Uji Deteksi Divergen)")
+    tampilkan_preset()
 
     while True:
         pilih = input("Pilih nomor contoh soal (1-4): ").strip()
@@ -64,23 +58,41 @@ def proses_penyelesaian(n, A, b, x0, tol, max_iter):
     """Menjalankan pra-pemrosesan matriks, pemilihan metode, dan menampilkan hasil."""
     tampilkan_spl(A, b, judul=f"MODEL SPL NON-HOMOGEN ({n} PERSAMAAN, {n} VARIABEL)")
 
-    print("\n" + "-" * 65)
-    print("ANALISIS & PRA-PEMROSESAN MATRIKS")
-    print("-" * 65)
+    judul_bagian("Analisis matriks")
     try:
-        A_siap, b_siap, status_pivoting, is_dominant, pesan = praproses_matriks(A, b)
+        skala = max(abs(a) for row in A for a in row)
+        ambang = min(1e-9, np.finfo(float).eps * skala)
+        A_siap, b_siap, status_pivoting, is_dominant = pivot_otomatis(A, b, tol=ambang)
     except ValueError as err:
         print(f"  [ERROR MATRIKS] {err}")
         return
 
-    print(f"  {pesan}")
-    if status_pivoting:
+    if not is_dominant:
+        gabung = np.column_stack((A, b)).astype(float)
+        skala_kolom = np.max(np.abs(gabung), axis=0)
+        gabung /= np.where(skala_kolom > 0, skala_kolom, 1)
+        try:
+            rank = np.linalg.matrix_rank(gabung[:, :-1])
+            if rank < n:
+                tampilkan_singular(rank, np.linalg.matrix_rank(gabung),
+                                   status_pivoting == STATUS_GAGAL_SINGULAR)
+                return
+        except np.linalg.LinAlgError:
+            print("Rank matriks tidak dapat dihitung. Iterasi dibatalkan.")
+            return
+
+    if status_pivoting == STATUS_GAGAL_SINGULAR:
+        print("Pivot gagal mendapatkan diagonal tak nol. Iterasi dibatalkan.")
+        return
+    if is_dominant:
+        print("Matriks yang digunakan dominan diagonal ketat.")
+    else:
+        print("Dominansi diagonal ketat tidak terpenuhi. Konvergensi tidak dijamin.")
+    if status_pivoting == STATUS_PIVOT_BERHASIL:
         tampilkan_spl(A_siap, b_siap, judul="MODEL SPL SETELAH AUTO-PIVOTING BARIS")
 
-    print("\n--- PILIH METODE PENYELESAIAN ---")
-    print("  [1] Iterasi Jacobi saja")
-    print("  [2] Iterasi Gauss-Seidel saja")
-    print("  [3] Keduanya (Bandingkan Jacobi vs Gauss-Seidel)")
+    print(f"Toleransi mutlak = {tol:g}   |   Batas iterasi = {max_iter}")
+    tampilkan_metode()
 
     while True:
         metode_pilih = input("Masukkan pilihan metode (1/2/3) [default: 3]: ").strip()
@@ -91,30 +103,23 @@ def proses_penyelesaian(n, A, b, x0, tol, max_iter):
         print("  [!] Pilihan tidak valid. Masukkan 1, 2, atau 3.")
 
     if metode_pilih == "1":
-        hasil_j = selesaikan_jacobi(A_siap, b_siap, x0, tol=tol, max_iter=max_iter)
-        tampilkan_hasil_metode(hasil_j, A_siap, b_siap)
+        hasil_j = selesaikan_jacobi(A_siap, b_siap, x0, epsilon=tol, max_iter=max_iter)
+        tampilkan_hasil_metode(hasil_j, A, b)
     elif metode_pilih == "2":
-        hasil_gs = selesaikan_gauss_seidel(A_siap, b_siap, x0, tol=tol, max_iter=max_iter)
-        tampilkan_hasil_metode(hasil_gs, A_siap, b_siap)
+        hasil_gs = gauss_seidel(A_siap, b_siap, x0, epsilon=tol, max_iter=max_iter)
+        tampilkan_hasil_metode(hasil_gs, A, b)
     else:
-        hasil_j = selesaikan_jacobi(A_siap, b_siap, x0, tol=tol, max_iter=max_iter)
-        hasil_gs = selesaikan_gauss_seidel(A_siap, b_siap, x0, tol=tol, max_iter=max_iter)
-        tampilkan_hasil_metode(hasil_j, A_siap, b_siap)
-        tampilkan_hasil_metode(hasil_gs, A_siap, b_siap)
-        tampilkan_perbandingan(hasil_j, hasil_gs)
+        hasil_j = selesaikan_jacobi(A_siap, b_siap, x0, epsilon=tol, max_iter=max_iter)
+        hasil_gs = gauss_seidel(A_siap, b_siap, x0, epsilon=tol, max_iter=max_iter)
+        tampilkan_hasil_metode(hasil_j, A, b)
+        tampilkan_hasil_metode(hasil_gs, A, b)
+        tampilkan_perbandingan(hasil_j, hasil_gs, A, b)
 
 
 def main():
     """Loop utama aplikasi."""
     while True:
-        print("\n" + "=" * 65)
-        print("  PROGRAM PENYELESAIAN SPL NON-HOMOGEN DINAMIS (n x n)")
-        print("  Metode Iterasi Jacobi & Iterasi Gauss-Seidel - Kelompok 3")
-        print("=" * 65)
-        print("  [1] Input SPL Non-Homogen Secara Dinamis (n x n)")
-        print("  [2] Gunakan Contoh Soal Uji (Preset Demo)")
-        print("  [0] Keluar Program")
-
+        tampilkan_menu()
         menu = input("\nPilih menu (0/1/2): ").strip()
         if menu == "0":
             print("\nTerima kasih! Program selesai dijalankan.")
@@ -130,4 +135,7 @@ def main():
 
 
 if __name__ == "__main__":
-    main()
+    try:
+        main()
+    except (EOFError, KeyboardInterrupt):
+        print("\nProgram dihentikan.")
